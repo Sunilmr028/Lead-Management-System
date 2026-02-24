@@ -1,0 +1,233 @@
+# LEAD MANAGEMENT SYSTEM - ALL CODE FILES
+
+This file contains all the code you need. Copy each section to its respective file path.
+
+================================================================================
+FILE: backend/database/seeders/RolePermissionSeeder.php
+================================================================================
+<?php
+
+namespace Database\Seeders;
+
+use Illuminate\Database\Seeder;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\Models\Permission;
+use App\Models\User;
+use Illuminate\Support\Facades\Hash;
+
+class RolePermissionSeeder extends Seeder
+{
+    public function run()
+    {
+        app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions();
+        
+        $permissions = [
+            'view-leads', 'create-leads', 'edit-leads', 'delete-leads', 'assign-leads',
+            'view-campaigns', 'create-campaigns', 'edit-campaigns', 'delete-campaigns', 'assign-campaigns',
+            'manage-roles', 'manage-users', 'view-users', 'manage-api-keys', 'view-dashboard',
+        ];
+        
+        foreach ($permissions as $permission) {
+            Permission::create(['name' => $permission]);
+        }
+        
+        $superAdmin = Role::create(['name' => 'Super Admin']);
+        $superAdmin->givePermissionTo(Permission::all());
+        
+        $admin = Role::create(['name' => 'Admin']);
+        $admin->givePermissionTo([
+            'view-leads', 'create-leads', 'edit-leads', 'delete-leads', 'assign-leads',
+            'view-campaigns', 'create-campaigns', 'edit-campaigns', 'delete-campaigns', 'assign-campaigns',
+            'view-users', 'manage-api-keys', 'view-dashboard'
+        ]);
+        
+        $manager = Role::create(['name' => 'Sales Manager']);
+        $manager->givePermissionTo([
+            'view-leads', 'create-leads', 'edit-leads', 'assign-leads',
+            'view-campaigns', 'view-dashboard'
+        ]);
+        
+        $salesRep = Role::create(['name' => 'Sales Rep']);
+        $salesRep->givePermissionTo([
+            'view-leads', 'create-leads', 'edit-leads',
+            'view-campaigns', 'view-dashboard'
+        ]);
+        
+        $superAdminUser = User::create([
+            'name' => 'Super Admin',
+            'email' => 'superadmin@example.com',
+            'password' => Hash::make('password'),
+        ]);
+        $superAdminUser->assignRole('Super Admin');
+        
+        $adminUser = User::create([
+            'name' => 'Admin User',
+            'email' => 'admin@example.com',
+            'password' => Hash::make('password'),
+        ]);
+        $adminUser->assignRole('Admin');
+        
+        $managerUser = User::create([
+            'name' => 'Sales Manager',
+            'email' => 'manager@example.com',
+            'password' => Hash::make('password'),
+        ]);
+        $managerUser->assignRole('Sales Manager');
+        
+        $salesUser = User::create([
+            'name' => 'Sales Rep',
+            'email' => 'sales@example.com',
+            'password' => Hash::make('password'),
+        ]);
+        $salesUser->assignRole('Sales Rep');
+    }
+}
+
+================================================================================
+FILE: backend/app/Models/Lead.php
+================================================================================
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class Lead extends Model
+{
+    protected $fillable = [
+        'name', 'email', 'phone', 'company', 'status', 
+        'notes', 'campaign_id', 'assigned_to', 'created_by',
+        'source', 'custom_fields'
+    ];
+    
+    protected $casts = [
+        'custom_fields' => 'array',
+    ];
+    
+    public function campaign()
+    {
+        return $this->belongsTo(Campaign::class);
+    }
+    
+    public function assignedTo()
+    {
+        return $this->belongsTo(User::class, 'assigned_to');
+    }
+    
+    public function createdBy()
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+}
+
+================================================================================
+FILE: backend/app/Models/Campaign.php
+================================================================================
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class Campaign extends Model
+{
+    protected $fillable = [
+        'name', 'description', 'status', 
+        'start_date', 'end_date', 'created_by'
+    ];
+    
+    protected $casts = [
+        'start_date' => 'date',
+        'end_date' => 'date',
+    ];
+    
+    public function leads()
+    {
+        return $this->hasMany(Lead::class);
+    }
+    
+    public function users()
+    {
+        return $this->belongsToMany(User::class);
+    }
+    
+    public function creator()
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+}
+
+================================================================================
+FILE: backend/app/Models/User.php
+================================================================================
+<?php
+
+namespace App\Models;
+
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Spatie\Permission\Traits\HasRoles;
+use Laravel\Sanctum\HasApiTokens;
+
+class User extends Authenticatable
+{
+    use HasApiTokens, HasRoles;
+    
+    protected $fillable = [
+        'name', 'email', 'password',
+    ];
+    
+    protected $hidden = [
+        'password', 'remember_token',
+    ];
+    
+    protected $casts = [
+        'email_verified_at' => 'datetime',
+        'password' => 'hashed',
+    ];
+    
+    public function assignedLeads()
+    {
+        return $this->hasMany(Lead::class, 'assigned_to');
+    }
+    
+    public function campaigns()
+    {
+        return $this->belongsToMany(Campaign::class);
+    }
+    
+    public function apiKeys()
+    {
+        return $this->hasMany(ApiKey::class);
+    }
+}
+
+================================================================================
+FILE: backend/app/Models/ApiKey.php
+================================================================================
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
+
+class ApiKey extends Model
+{
+    protected $fillable = ['name', 'key', 'user_id', 'is_active', 'last_used_at'];
+    
+    protected $casts = [
+        'is_active' => 'boolean',
+        'last_used_at' => 'datetime',
+    ];
+    
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
+    
+    public static function generate()
+    {
+        return 'lms_' . Str::random(40);
+    }
+}
+
