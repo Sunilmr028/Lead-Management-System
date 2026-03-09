@@ -48,7 +48,7 @@ class FakeDataSeeder extends Seeder
         }
 
         // Create 25 leads
-        $leadStatuses = ['new', 'contacted', 'qualified', 'proposal', 'won', 'lost'];
+        $leadStatuses = ['pending', 'rejected', 'approved', 'on process'];
         $firstNames = ['John', 'Jane', 'Michael', 'Sarah', 'David', 'Emily', 'Robert', 'Lisa', 'James', 'Maria'];
         $lastNames = ['Smith', 'Johnson', 'Williams', 'Brown', 'Jones', 'Garcia', 'Miller', 'Davis', 'Rodriguez', 'Martinez'];
         $companies = ['Tech Corp', 'Digital Solutions', 'Innovation Labs', 'Global Systems', 'Smart Business', 'Future Tech', 'Prime Industries', 'Elite Services', 'Apex Group', 'Summit Enterprises'];

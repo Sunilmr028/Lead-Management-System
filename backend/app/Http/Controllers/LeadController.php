@@ -31,6 +31,21 @@ class LeadController extends Controller
             $query->where('status', $request->status);
         }
 
+        // Filter by Assigned User
+        if ($request->has('assigned_to') && $request->assigned_to) {
+            $query->where('assigned_to', $request->assigned_to);
+        }
+
+        // Filter by Date
+        if ($request->has('date') && $request->date) {
+            $date = $request->date;
+            if ($date === 'today') {
+                $query->whereDate('created_at', now()->toDateString());
+            } else {
+                $query->whereDate('created_at', $date);
+            }
+        }
+
         // Sorting
         $sortField = $request->input('sort_by', 'created_at');
         $sortDirection = $request->input('sort_order', 'desc');
@@ -90,7 +105,7 @@ class LeadController extends Controller
     
     public function update(Request $request, Lead $lead)
     {
-        if (!auth()->user()->hasAnyPermission(['manage-users', 'assign-leads']) && $lead->assigned_to !== auth()->id()) {
+        if (!auth()->user()->hasAnyPermission(['manage-users', 'assign-leads', 'edit-leads']) && $lead->assigned_to !== auth()->id()) {
             return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
         }
 
