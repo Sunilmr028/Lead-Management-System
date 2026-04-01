@@ -17,15 +17,30 @@
       </div>
     </div>
 
-    <div class="bg-white rounded-lg shadow p-6">
-      <h3 class="text-xl font-semibold mb-4">Recent Leads</h3>
-      <div v-if="stats.recent_leads && stats.recent_leads.length > 0" class="space-y-3">
-        <div v-for="lead in stats.recent_leads" :key="lead.id" class="border-b pb-3">
-          <p class="font-medium">{{ lead.name }}</p>
-          <p class="text-sm text-gray-600">{{ lead.email }}</p>
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="bg-white rounded-lg shadow p-6">
+        <h3 class="text-xl font-semibold mb-4">Recent Leads</h3>
+        <div v-if="stats.recent_leads && stats.recent_leads.length > 0" class="space-y-3">
+          <div v-for="lead in stats.recent_leads" :key="lead.id" class="border-b pb-3">
+            <p class="font-medium">{{ lead.name }}</p>
+            <p class="text-sm text-gray-600">{{ lead.email }}</p>
+          </div>
         </div>
+        <p v-else class="text-gray-500">No leads yet</p>
       </div>
-      <p v-else class="text-gray-500">No leads yet</p>
+
+      <div class="bg-white rounded-lg shadow p-6">
+        <h3 class="text-xl font-semibold mb-4">Campaign Leads</h3>
+        <div v-if="stats.campaign_leads && stats.campaign_leads.length > 0" class="space-y-3">
+          <div v-for="campaign in stats.campaign_leads" :key="campaign.id" class="flex justify-between items-center border-b pb-3">
+            <p class="font-medium text-gray-800">{{ campaign.name }}</p>
+            <span class="bg-blue-100 text-blue-800 py-1 px-3 rounded-full text-sm font-semibold">
+              {{ campaign.leads_count }} Leads
+            </span>
+          </div>
+        </div>
+        <p v-else class="text-gray-500">No assigned campaigns yet</p>
+      </div>
     </div>
   </div>
 </template>

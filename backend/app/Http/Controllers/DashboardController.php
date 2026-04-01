@@ -22,6 +22,19 @@ class DashboardController extends Controller
             $recentLeadsQuery->where('assigned_to', $user->id);
         }
 
+        $campaignLeadsQuery = Campaign::where('status', 'active')
+            ->withCount(['leads' => function($q) use ($user, $isAdmin) {
+                if (!$isAdmin) {
+                    $q->where('assigned_to', $user->id);
+                }
+            }]);
+
+        if (!$isAdmin) {
+            $campaignLeadsQuery->whereHas('users', function($q) use ($user) {
+                $q->where('users.id', $user->id);
+            });
+        }
+
         $data = [
             'total_leads' => $leadsQuery->count(),
             'total_campaigns' => Campaign::count(),
@@ -33,6 +46,7 @@ class DashboardController extends Controller
             'active_campaigns' => Campaign::where('status', 'active')
                 ->with('users')
                 ->get(),
+            'campaign_leads' => $campaignLeadsQuery->get(),
         ];
         
         return response()->json([

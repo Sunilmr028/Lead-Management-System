@@ -36,6 +36,11 @@ class LeadController extends Controller
             $query->where('assigned_to', $request->assigned_to);
         }
 
+        // Filter by Campaign
+        if ($request->has('campaign_id') && $request->campaign_id) {
+            $query->where('campaign_id', $request->campaign_id);
+        }
+
         // Filter by Date
         if ($request->has('date') && $request->date) {
             $date = $request->date;

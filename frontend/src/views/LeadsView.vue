@@ -143,32 +143,107 @@
       <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
         <div class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" aria-hidden="true" @click="closeModal"></div>
         <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
-        <div class="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
+        <div class="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-2xl sm:w-full">
           <form @submit.prevent="saveLead">
             <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
               <h3 class="text-lg leading-6 font-medium text-gray-900 mb-4" id="modal-title">
                 {{ isViewing ? 'Lead Details' : (isEditing ? 'Edit Lead' : 'Add New Lead') }}
               </h3>
-              <div class="grid grid-cols-1 gap-4">
+
+              <!-- View Details Mode -->
+              <div v-if="isViewing" class="space-y-4">
+                <div class="grid grid-cols-2 gap-x-6 gap-y-3">
+                  <div>
+                    <p class="text-xs font-medium text-gray-500 uppercase">Name</p>
+                    <p class="text-sm text-gray-900 font-semibold">{{ form.name }}</p>
+                  </div>
+                  <div>
+                    <p class="text-xs font-medium text-gray-500 uppercase">Email</p>
+                    <p class="text-sm text-gray-900">{{ form.email }}</p>
+                  </div>
+                  <div>
+                    <p class="text-xs font-medium text-gray-500 uppercase">Phone</p>
+                    <p class="text-sm text-gray-900">{{ form.phone || '—' }}</p>
+                  </div>
+                  <div>
+                    <p class="text-xs font-medium text-gray-500 uppercase">Status</p>
+                    <span :class="statusClass(form.status)" class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full">{{ form.status }}</span>
+                  </div>
+                </div>
+
+                <!-- Extra detail fields from custom_fields -->
+                <div v-if="form.custom_fields" class="border-t pt-4 mt-2">
+                  <h4 class="text-sm font-semibold text-gray-700 mb-3">Mortgage Details</h4>
+                  <div class="grid grid-cols-2 gap-x-6 gap-y-3">
+                    <div>
+                      <p class="text-xs font-medium text-gray-500 uppercase">Address</p>
+                      <p class="text-sm text-gray-900">{{ form.custom_fields.address || '—' }}</p>
+                    </div>
+                    <div>
+                      <p class="text-xs font-medium text-gray-500 uppercase">City</p>
+                      <p class="text-sm text-gray-900">{{ form.custom_fields.city || '—' }}</p>
+                    </div>
+                    <div>
+                      <p class="text-xs font-medium text-gray-500 uppercase">State</p>
+                      <p class="text-sm text-gray-900">{{ form.custom_fields.state || '—' }}</p>
+                    </div>
+                    <div>
+                      <p class="text-xs font-medium text-gray-500 uppercase">Zip Code</p>
+                      <p class="text-sm text-gray-900">{{ form.custom_fields.zipcode || '—' }}</p>
+                    </div>
+                    <div>
+                      <p class="text-xs font-medium text-gray-500 uppercase">Mortgage Balance</p>
+                      <p class="text-sm text-gray-900 font-semibold">${{ Number(form.custom_fields.mortage_balance || 0).toLocaleString() }}</p>
+                    </div>
+                    <div>
+                      <p class="text-xs font-medium text-gray-500 uppercase">Property Value</p>
+                      <p class="text-sm text-gray-900 font-semibold">${{ Number(form.custom_fields.property_value || 0).toLocaleString() }}</p>
+                    </div>
+                    <div>
+                      <p class="text-xs font-medium text-gray-500 uppercase">Loan Amount</p>
+                      <p class="text-sm text-gray-900 font-semibold">${{ Number(form.custom_fields.loan_amount || 0).toLocaleString() }}</p>
+                    </div>
+                    <div>
+                      <p class="text-xs font-medium text-gray-500 uppercase">Interest Rate</p>
+                      <p class="text-sm text-gray-900">{{ form.custom_fields.interest_rate || '—' }}%</p>
+                    </div>
+                    <div>
+                      <p class="text-xs font-medium text-gray-500 uppercase">Credit Score</p>
+                      <p class="text-sm text-gray-900">{{ form.custom_fields.credit || '—' }}</p>
+                    </div>
+                    <div>
+                      <p class="text-xs font-medium text-gray-500 uppercase">U Lead ID</p>
+                      <p class="text-sm text-gray-900 break-all">{{ form.custom_fields.u_lead_id || '—' }}</p>
+                    </div>
+                    <div>
+                      <p class="text-xs font-medium text-gray-500 uppercase">Loan Type</p>
+                      <p class="text-sm text-gray-900">{{ form.custom_fields.loan_type || '—' }}</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Create / Edit Mode -->
+              <div v-else class="grid grid-cols-1 gap-4">
                 <div>
                   <label class="block text-sm font-medium text-gray-700">Name</label>
-                  <input v-model="form.name" type="text" required :disabled="isViewing" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 disabled:bg-gray-100">
+                  <input v-model="form.name" type="text" required class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2">
                 </div>
                 <div>
                   <label class="block text-sm font-medium text-gray-700">Email</label>
-                  <input v-model="form.email" type="email" required :disabled="isViewing" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 disabled:bg-gray-100">
+                  <input v-model="form.email" type="email" required class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2">
                 </div>
                 <div>
                   <label class="block text-sm font-medium text-gray-700">Phone</label>
-                  <input v-model="form.phone" type="text" :disabled="isViewing" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 disabled:bg-gray-100">
+                  <input v-model="form.phone" type="text" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2">
                 </div>
                 <div>
                   <label class="block text-sm font-medium text-gray-700">Company</label>
-                  <input v-model="form.company" type="text" :disabled="isViewing" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 disabled:bg-gray-100">
+                  <input v-model="form.company" type="text" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2">
                 </div>
                 <div>
                   <label class="block text-sm font-medium text-gray-700">Status</label>
-                  <select v-model="form.status" :disabled="isViewing" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 disabled:bg-gray-100">
+                  <select v-model="form.status" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2">
                     <option value="pending">Pending</option>
                     <option value="on process">On Process</option>
                     <option value="approved">Approved</option>
@@ -177,7 +252,7 @@
                 </div>
                 <div>
                   <label class="block text-sm font-medium text-gray-700">Campaign</label>
-                  <select v-model="form.campaign_id" :disabled="isViewing" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 disabled:bg-gray-100">
+                  <select v-model="form.campaign_id" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2">
                     <option :value="null">No Campaign</option>
                     <option v-for="campaign in campaigns" :key="campaign.id" :value="campaign.id">
                       {{ campaign.name }}
@@ -186,7 +261,7 @@
                 </div>
                 <div>
                   <label class="block text-sm font-medium text-gray-700">Assigned To</label>
-                  <select v-model="form.assigned_to" :disabled="isViewing" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 disabled:bg-gray-100">
+                  <select v-model="form.assigned_to" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2">
                     <option :value="null">Unassigned</option>
                     <option v-for="user in users" :key="user.id" :value="user.id">
                       {{ user.name }}
@@ -211,10 +286,12 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import api from '../services/api'
 import { useAuthStore } from '../stores/auth'
 
+const route = useRoute()
 const authStore = useAuthStore()
 
 // State
@@ -230,7 +307,7 @@ const campaigns = ref([])
 const showModal = ref(false)
 const isEditing = ref(false)
 const isViewing = ref(false)
-const filters = ref({ search: '', status: '', assigned_to: '', date: '' })
+const filters = ref({ search: '', status: '', assigned_to: '', date: '', campaign_id: route.query.campaign_id || '' })
 
 // Form
 const form = ref({
@@ -249,6 +326,12 @@ onMounted(async () => {
   await fetchLeads()
   await fetchUsers()
   await fetchCampaigns()
+})
+
+// Watch for route changes (campaign filtering from sidebar)
+watch(() => route.query.campaign_id, (newCampaignId) => {
+  filters.value.campaign_id = newCampaignId || ''
+  fetchLeads(1)
 })
 
 // Debounce for search
@@ -272,7 +355,8 @@ async function fetchLeads(page = 1) {
       search: filters.value.search,
       status: filters.value.status,
       assigned_to: filters.value.assigned_to,
-      date: filters.value.date
+      date: filters.value.date,
+      campaign_id: filters.value.campaign_id
     }
     const response = await api.get('/leads', { params })
     if (response.data.success) {
@@ -395,10 +479,24 @@ function statusClass(status) {
 
 function formatDate(dateString) {
   if (!dateString) return 'N/A'
-  const date = new Date(dateString)
-  return new Intl.DateTimeFormat('en-US', {
-    dateStyle: 'medium',
-    timeStyle: 'short'
-  }).format(date)
+  const safeDateString = typeof dateString === 'string' ? dateString.replace(' ', 'T') : dateString;
+  const date = new Date(safeDateString)
+  if (isNaN(date.getTime())) return String(dateString)
+  
+  try {
+    return new Intl.DateTimeFormat('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false,
+      timeZone: 'America/New_York'
+    }).format(date) + ' EST'
+  } catch (e) {
+    console.error('Date formatting error:', e)
+    return String(dateString)
+  }
 }
 </script>

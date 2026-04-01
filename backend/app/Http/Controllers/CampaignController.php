@@ -10,9 +10,15 @@ class CampaignController extends Controller
     public function index()
     {
         $user = auth()->user();
-        $query = Campaign::with(['leads', 'users', 'creator']);
+        $isAdmin = $user->hasAnyPermission(['manage-users', 'assign-leads', 'assign-campaigns']);
+        
+        $query = Campaign::with(['users', 'creator', 'leads' => function($q) use ($user, $isAdmin) {
+            if (!$isAdmin) {
+                $q->where('assigned_to', $user->id);
+            }
+        }]);
 
-        if (!$user->hasAnyPermission(['manage-users', 'assign-leads', 'assign-campaigns'])) {
+        if (!$isAdmin) {
             $query->whereHas('users', function($q) use ($user) {
                 $q->where('users.id', $user->id);
             });
@@ -56,7 +62,9 @@ class CampaignController extends Controller
     public function show(Campaign $campaign)
     {
         $user = auth()->user();
-        if (!$user->hasAnyPermission(['manage-users', 'assign-leads', 'assign-campaigns'])) {
+        $isAdmin = $user->hasAnyPermission(['manage-users', 'assign-leads', 'assign-campaigns']);
+        
+        if (!$isAdmin) {
             if (!$campaign->users->contains($user->id)) {
                 return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
             }
@@ -64,7 +72,11 @@ class CampaignController extends Controller
 
         return response()->json([
             'success' => true,
-            'data' => $campaign->load(['leads', 'users', 'creator'])
+            'data' => $campaign->load(['users', 'creator', 'leads' => function($q) use ($user, $isAdmin) {
+                if (!$isAdmin) {
+                    $q->where('assigned_to', $user->id);
+                }
+            }])
         ]);
     }
     

@@ -196,6 +196,7 @@ async function saveCampaign() {
       await api.post('/campaigns', form.value)
     }
     await fetchCampaigns()
+    window.dispatchEvent(new CustomEvent('campaigns-updated'))
     closeModal()
   } catch (error) {
     console.error('Error saving campaign:', error)
@@ -209,6 +210,7 @@ async function deleteCampaign(id) {
   try {
     await api.delete(`/campaigns/${id}`)
     await fetchCampaigns()
+    window.dispatchEvent(new CustomEvent('campaigns-updated'))
   } catch (error) {
     console.error('Error deleting campaign:', error)
   }
