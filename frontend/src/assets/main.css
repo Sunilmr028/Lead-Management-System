@@ -2,41 +2,137 @@
 @tailwind components;
 @tailwind utilities;
 
-* {
+/* ===== Cross-Browser Reset ===== */
+*,
+*::before,
+*::after {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ===== Consistent Font Stack (Google Inter) ===== */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+
+html {
+  font-size: 16px;
+  -webkit-text-size-adjust: 100%;
+  -ms-text-size-adjust: 100%;
+  text-rendering: optimizeLegibility;
 }
 
 body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-  @apply bg-gray-50;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Helvetica Neue', sans-serif;
+  line-height: 1.6;
+  color: #1e293b;
+  @apply bg-slate-50;
 }
 
-/* Global Smooth Transitions */
+/* ===== Cross-Browser Gradient Text Support ===== */
+.bg-clip-text {
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+/* ===== Cross-Browser Backdrop Blur ===== */
+.backdrop-blur-md {
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+.backdrop-blur-sm {
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+
+/* ===== Consistent Scrollbar Styling ===== */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Firefox scrollbar */
 * {
-  @apply transition-all duration-200 ease-in-out;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
 }
 
-/* Smooth Hover Effects */
-.card,
-.bg-white {
-  @apply transition-all duration-300;
-}
-
-.card:hover,
-.bg-white:hover {
-  @apply shadow-lg transform -translate-y-1;
-}
+/* ===== Remove Global Hover Shift ===== */
+/* The previous code applied transition-all + hover:-translate-y-1 to ALL .bg-white 
+   elements which caused layout jiggle. Removed entirely. */
 
 tr:hover {
-  @apply bg-gray-50;
+  @apply bg-gray-50/50;
 }
 
 button:active {
-  @apply transform scale-95;
+  @apply transform scale-[0.97];
 }
 
-.nav-link {
-  @apply transition-colors duration-200;
+/* ===== Cross-Browser Input/Select Consistency ===== */
+input,
+select,
+textarea,
+button {
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+}
+
+select {
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+  background-position: right 0.5rem center;
+  background-repeat: no-repeat;
+  background-size: 1.5em 1.5em;
+  padding-right: 2.5rem;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+}
+
+/* ===== Cross-Browser Placeholder ===== */
+::placeholder {
+  color: #9ca3af;
+  opacity: 1; /* Firefox fix */
+}
+
+:-ms-input-placeholder {
+  color: #9ca3af;
+}
+
+::-ms-input-placeholder {
+  color: #9ca3af;
+}
+
+/* ===== Focus Ring Consistency ===== */
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: #6366f1;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+}
+
+/* ===== Print-safe styles ===== */
+@media print {
+  aside, nav { display: none !important; }
+  main { margin: 0 !important; padding: 0 !important; }
 }

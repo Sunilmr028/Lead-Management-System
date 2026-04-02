@@ -10,7 +10,16 @@ class UserController extends Controller
 {
     public function index()
     {
-        $users = User::with(['roles', 'campaigns'])->get();
+        $users = User::select(['id', 'name', 'email', 'created_at'])
+            ->with([
+                'roles' => function($q) {
+                    $q->select(['id', 'name']);
+                },
+                'campaigns' => function($q) {
+                    $q->select(['campaigns.id', 'campaigns.name']);
+                }
+            ])
+            ->get();
         
         return response()->json([
             'success' => true,

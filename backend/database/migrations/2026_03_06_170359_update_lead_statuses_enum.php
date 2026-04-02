@@ -15,11 +15,11 @@ return new class extends Migration
         // 1. Expand the ENUM to include both old and new statuses to allow data transition
         DB::statement("ALTER TABLE leads MODIFY COLUMN status ENUM('new', 'contacted', 'qualified', 'proposal', 'won', 'lost', 'pending', 'rejected', 'approved', 'on process') NOT NULL DEFAULT 'new'");
 
-        // 2. Map existing data to new statuses
-        DB::table('leads')->where('status', 'new')->update(['status' => 'pending']);
-        DB::table('leads')->whereIn('status', ['contacted', 'qualified', 'proposal'])->update(['status' => 'on process']);
-        DB::table('leads')->where('status', 'won')->update(['status' => 'approved']);
-        DB::table('leads')->where('status', 'lost')->update(['status' => 'rejected']);
+        // 2. Map existing data to new statuses using raw SQL to ensure ENUM compatibility
+        DB::statement("UPDATE leads SET status = 'pending' WHERE status = 'new'");
+        DB::statement("UPDATE leads SET status = 'on process' WHERE status IN ('contacted', 'qualified', 'proposal')");
+        DB::statement("UPDATE leads SET status = 'approved' WHERE status = 'won'");
+        DB::statement("UPDATE leads SET status = 'rejected' WHERE status = 'lost'");
 
         // 3. Restrict the ENUM to only the new statuses
         DB::statement("ALTER TABLE leads MODIFY COLUMN status ENUM('pending', 'rejected', 'approved', 'on process') NOT NULL DEFAULT 'pending'");

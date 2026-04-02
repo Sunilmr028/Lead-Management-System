@@ -1,105 +1,151 @@
 <template>
-  <div class="max-w-7xl mx-auto">
-    <div class="flex justify-between items-center mb-6">
-      <h2 class="text-3xl font-bold text-gray-800">Leads</h2>
-      <button v-if="authStore.hasPermission('create-leads')" @click="openModal" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
-        + Add Lead
+  <div class="w-full mx-auto">
+    <div class="flex justify-between items-center mb-8">
+      <h2 class="text-3xl font-extrabold bg-gradient-to-r from-slate-800 to-indigo-600 bg-clip-text text-transparent">Leads Dashboard</h2>
+      <button v-if="authStore.hasPermission('create-leads')" @click="openModal" class="bg-gradient-to-r from-indigo-600 to-violet-600 text-white px-5 py-2.5 rounded-lg hover:shadow-[0_0_20px_rgba(79,70,229,0.4)] transition-all font-medium flex items-center gap-2">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
+        Add Lead
       </button>
     </div>
 
     <!-- Filters -->
-    <div class="bg-white p-4 rounded-lg shadow mb-6 flex gap-4">
-      <input v-model="filters.search" @input="handleSearch" type="text" placeholder="Search leads..." class="border rounded px-3 py-2 w-full md:w-1/3">
-      <select v-model="filters.status" @change="handleFilter" class="border rounded px-3 py-2">
+    <div v-show="!loading" class="bg-white p-5 rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] ring-1 ring-black/5 mb-8 flex flex-col lg:flex-row gap-4 w-full items-start lg:items-center">
+      <div class="relative w-full lg:w-1/4">
+        <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+        </span>
+        <input v-model="filters.search" @input="handleSearch" type="text" placeholder="Search leads..." class="border-gray-200 focus:border-indigo-500 focus:ring-indigo-500 rounded-lg pl-10 pr-4 py-2.5 w-full transition-all text-sm">
+      </div>
+      
+      <div class="flex flex-wrap items-center gap-3 w-full lg:w-auto flex-1">
+        <select v-model="filters.status" @change="handleFilter" class="border-gray-200 focus:border-indigo-500 focus:ring-indigo-500 rounded-lg pl-4 pr-10 py-2.5 transition-all bg-white text-sm min-w-[140px]">
         <option value="">All Statuses</option>
         <option value="pending">Pending</option>
         <option value="on process">On Process</option>
         <option value="approved">Approved</option>
         <option value="rejected">Rejected</option>
       </select>
-      <select v-model="filters.assigned_to" @change="handleFilter" class="border rounded px-3 py-2">
-        <option value="">All Agents</option>
-        <option v-for="user in users" :key="user.id" :value="user.id">{{ user.name }}</option>
-      </select>
-      <div class="flex items-center gap-2">
-        <input v-model="filters.date" @change="handleFilter" type="date" class="border rounded px-3 py-2">
-        <button @click="setToday" class="bg-gray-100 hover:bg-gray-200 px-3 py-2 rounded text-sm font-medium transition-colors">Today</button>
+        <select v-model="filters.assigned_to" @change="handleFilter" class="border-gray-200 focus:border-indigo-500 focus:ring-indigo-500 rounded-lg pl-4 pr-10 py-2.5 transition-all bg-white text-sm min-w-[140px]">
+          <option value="">All Agents</option>
+          <option v-for="user in users" :key="user.id" :value="user.id">{{ user.name }}</option>
+        </select>
+
+        <div class="flex items-center gap-2 bg-slate-50 rounded-lg px-3 py-1 ring-1 ring-gray-200 h-[42px]">
+          <div class="flex items-center gap-2">
+            <span class="text-[10px] font-bold text-gray-400 uppercase tracking-wider">From</span>
+            <input v-model="filters.date_from" @change="handleFilter" type="date" class="border-0 bg-transparent focus:ring-0 text-sm p-0 w-[120px] text-gray-600">
+          </div>
+          <span class="text-gray-300">|</span>
+          <div class="flex items-center gap-2">
+            <span class="text-[10px] font-bold text-gray-400 uppercase tracking-wider">To</span>
+            <input v-model="filters.date_to" @change="handleFilter" type="date" class="border-0 bg-transparent focus:ring-0 text-sm p-0 w-[120px] text-gray-600">
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 ml-auto">
+          <button @click="handleFilter" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-lg text-xs font-bold transition-all shadow-lg shadow-indigo-500/20 active:scale-95">Apply</button>
+          
+          <div class="relative group">
+            <select v-model="selectedPreset" @change="setDateRange($event.target.value)" class="appearance-none bg-white border border-gray-200 text-indigo-700 px-5 py-2.5 pr-10 rounded-lg text-xs font-bold transition-all cursor-pointer focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-sm hover:shadow-md outline-none">
+              <option value="today">Today</option>
+              <option value="yesterday">Yesterday</option>
+              <option value="week">Last 7 Days</option>
+              <option value="30days">Last 30 Days</option>
+            </select>
+            <div class="absolute inset-y-0 right-0 flex items-center px-2 pointer-events-none text-indigo-500">
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
+            </div>
+          </div>
+
+          <button v-if="filters.date_from || filters.date_to" @click="clearDates" class="text-gray-400 hover:text-red-500 p-2 rounded-lg transition-all hover:bg-red-50" title="Clear dates">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+          </button>
+        </div>
       </div>
     </div>
 
+    <!-- Loader -->
+    <AppLoader :loading="loading" text="Syncing leads..." />
+
     <!-- Leads Table -->
-    <div class="bg-white shadow-md rounded-lg overflow-hidden">
-      <table class="min-w-full divide-y divide-gray-200">
-        <thead class="bg-gray-50">
-          <tr>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ID</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Contact</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Campaign</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Assigned To</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Created At</th>
-            <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
-          </tr>
-        </thead>
-        <tbody class="bg-white divide-y divide-gray-200">
-          <tr v-for="lead in leads" :key="lead.id">
-            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-              #{{ lead.id }}
-            </td>
-            <td class="px-6 py-4 whitespace-nowrap">
-              <div class="text-sm font-medium text-gray-900">{{ lead.name }}</div>
-              <div class="text-sm text-gray-500">{{ lead.company }}</div>
-            </td>
-            <td class="px-6 py-4 whitespace-nowrap">
-              <div class="text-sm text-gray-900">{{ lead.email }}</div>
-              <div class="text-sm text-gray-500">{{ lead.phone }}</div>
-            </td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-              <span v-if="lead.campaign" class="px-2 py-1 bg-gray-100 rounded text-gray-700">{{ lead.campaign.name }}</span>
-              <span v-else class="text-gray-400 italic">None</span>
-            </td>
-            <td class="px-6 py-4 whitespace-nowrap">
-              <span :class="statusClass(lead.status)" class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full">
-                {{ lead.status }}
-              </span>
-            </td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-              {{ lead.assigned_to?.name || 'Unassigned' }}
-            </td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-              {{ formatDate(lead.created_at) }}
-            </td>
-            <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-              <div class="flex justify-end space-x-1">
-                <button @click="viewLead(lead)" class="text-blue-600 hover:text-blue-900 p-0.5" title="View Details" aria-label="View Details">
-                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z" />
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
-                  </svg>
-                </button>
-                <button v-if="authStore.hasPermission('edit-leads')" @click="editLead(lead)" class="text-indigo-600 hover:text-indigo-900 p-0.5" title="Edit Lead" aria-label="Edit Lead">
-                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" />
-                  </svg>
-                </button>
-                <button v-if="authStore.hasPermission('delete-leads')" @click="deleteLead(lead.id)" class="text-red-600 hover:text-red-900 p-0.5" title="Delete Lead" aria-label="Delete Lead">
-                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
-                  </svg>
-                </button>
-              </div>
-            </td>
-          </tr>
-          <tr v-if="leads.length === 0">
-            <td colspan="8" class="px-6 py-4 text-center text-gray-500">No leads found.</td>
-          </tr>
-        </tbody>
-      </table>
+    <div v-if="!loading" class="bg-white rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] ring-1 ring-black/5 overflow-hidden">
+      <div class="overflow-x-auto w-full">
+        <table class="min-w-full divide-y divide-gray-200">
+          <thead class="bg-gray-50">
+            <tr>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">Lead Code</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">Name</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">Contact</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">Campaign</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">Status</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">Assigned To</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">Remark</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">Created At</th>
+              <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="bg-white divide-y divide-gray-200">
+            <tr v-for="lead in leads" :key="lead.id">
+              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 font-semibold">
+                SM-{{ lead.id }}
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap">
+                <div class="text-sm font-medium text-gray-900">{{ lead.name }}</div>
+                <div class="text-sm text-gray-500">{{ lead.company }}</div>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap">
+                <div class="text-sm text-gray-900">{{ lead.email }}</div>
+                <div class="text-sm text-gray-500">{{ lead.phone }}</div>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                <span v-if="lead.campaign" class="px-2 py-1 bg-gray-100 rounded text-gray-700">{{ lead.campaign.name }}</span>
+                <span v-else class="text-gray-400 italic">None</span>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap">
+                <span :class="statusClass(lead.status)" class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full">
+                  {{ lead.status }}
+                </span>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                {{ lead.assigned_to?.name || 'Unassigned' }}
+              </td>
+              <td class="px-6 py-4 text-sm text-gray-500 max-w-[150px] truncate" :title="lead.notes">
+                {{ lead.notes || '—' }}
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                {{ formatDate(lead.created_at) }}
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                <div class="flex justify-end space-x-1">
+                  <button @click="viewLead(lead)" class="text-blue-600 hover:text-blue-900 p-0.5" title="View Details" aria-label="View Details">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z" />
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+                    </svg>
+                  </button>
+                  <button v-if="authStore.hasPermission('edit-leads')" @click="editLead(lead)" class="text-indigo-600 hover:text-indigo-900 p-0.5" title="Edit Lead" aria-label="Edit Lead">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" />
+                    </svg>
+                  </button>
+                  <button v-if="authStore.hasPermission('delete-leads')" @click="deleteLead(lead.id)" class="text-red-600 hover:text-red-900 p-0.5" title="Delete Lead" aria-label="Delete Lead">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
+                    </svg>
+                  </button>
+                </div>
+              </td>
+            </tr>
+            <tr v-if="leads.length === 0">
+              <td colspan="9" class="px-6 py-4 text-center text-gray-500">No leads found.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
 
     <!-- Pagination Controls -->
-    <div v-if="pagination.last_page > 1" class="flex items-center justify-between border-t border-gray-200 bg-white px-4 py-3 sm:px-6 mt-4 rounded-lg shadow">
+    <div v-if="pagination.last_page > 1" class="flex items-center justify-between border-t border-gray-100 bg-white px-6 py-4 mt-6 rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] ring-1 ring-black/5">
       <div class="flex flex-1 justify-between sm:hidden">
         <button @click="fetchLeads(pagination.current_page - 1)" :disabled="pagination.current_page === 1" class="relative inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50">Previous</button>
         <button @click="fetchLeads(pagination.current_page + 1)" :disabled="pagination.current_page === pagination.last_page" class="relative ml-3 inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50">Next</button>
@@ -141,18 +187,18 @@
     <!-- Modal -->
     <div v-if="showModal" class="fixed inset-0 z-50 overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
       <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
-        <div class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" aria-hidden="true" @click="closeModal"></div>
+        <div class="fixed inset-0 bg-slate-900 bg-opacity-60 backdrop-blur-sm transition-opacity" aria-hidden="true" @click="closeModal"></div>
         <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
-        <div class="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-2xl sm:w-full">
+        <div class="inline-block align-bottom bg-white rounded-2xl text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-2xl sm:w-full border border-gray-100">
           <form @submit.prevent="saveLead">
-            <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
-              <h3 class="text-lg leading-6 font-medium text-gray-900 mb-4" id="modal-title">
+            <div class="bg-white px-6 pt-6 pb-6 mt-2">
+              <h3 class="text-xl leading-6 font-extrabold text-gray-800 mb-6 border-b pb-4" id="modal-title">
                 {{ isViewing ? 'Lead Details' : (isEditing ? 'Edit Lead' : 'Add New Lead') }}
               </h3>
 
               <!-- View Details Mode -->
               <div v-if="isViewing" class="space-y-4">
-                <div class="grid grid-cols-2 gap-x-6 gap-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3">
                   <div>
                     <p class="text-xs font-medium text-gray-500 uppercase">Name</p>
                     <p class="text-sm text-gray-900 font-semibold">{{ form.name }}</p>
@@ -169,12 +215,16 @@
                     <p class="text-xs font-medium text-gray-500 uppercase">Status</p>
                     <span :class="statusClass(form.status)" class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full">{{ form.status }}</span>
                   </div>
+                  <div class="col-span-2">
+                    <p class="text-xs font-medium text-gray-500 uppercase">Remark</p>
+                    <p class="text-sm text-gray-900 whitespace-pre-wrap">{{ form.notes || '—' }}</p>
+                  </div>
                 </div>
 
                 <!-- Extra detail fields from custom_fields -->
                 <div v-if="form.custom_fields" class="border-t pt-4 mt-2">
                   <h4 class="text-sm font-semibold text-gray-700 mb-3">Mortgage Details</h4>
-                  <div class="grid grid-cols-2 gap-x-6 gap-y-3">
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3">
                     <div>
                       <p class="text-xs font-medium text-gray-500 uppercase">Address</p>
                       <p class="text-sm text-gray-900">{{ form.custom_fields.address || '—' }}</p>
@@ -224,10 +274,10 @@
               </div>
 
               <!-- Create / Edit Mode -->
-              <div v-else class="grid grid-cols-1 gap-4">
+              <div v-else class="grid grid-cols-1 gap-5">
                 <div>
-                  <label class="block text-sm font-medium text-gray-700">Name</label>
-                  <input v-model="form.name" type="text" required class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2">
+                  <label class="block text-sm font-semibold text-gray-700 mb-1">Name</label>
+                  <input v-model="form.name" type="text" required class="block w-full border-gray-200 focus:border-indigo-500 focus:ring-indigo-500 rounded-lg shadow-sm p-2.5 transition-all">
                 </div>
                 <div>
                   <label class="block text-sm font-medium text-gray-700">Email</label>
@@ -268,13 +318,17 @@
                     </option>
                   </select>
                 </div>
+                <div>
+                  <label class="block text-sm font-semibold text-gray-700 mb-1">Remark</label>
+                  <textarea v-model="form.notes" class="block w-full border-gray-200 focus:border-indigo-500 focus:ring-indigo-500 rounded-lg shadow-sm p-2.5 transition-all" rows="2" placeholder="Add optional remarks..."></textarea>
+                </div>
               </div>
             </div>
-            <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
-              <button v-if="!isViewing" type="submit" class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-blue-600 text-base font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 sm:ml-3 sm:w-auto sm:text-sm">
-                Save
+            <div class="bg-slate-50 px-6 py-4 sm:flex sm:flex-row-reverse rounded-b-2xl border-t border-gray-100">
+              <button v-if="!isViewing" type="submit" class="w-full inline-flex justify-center rounded-lg border border-transparent px-5 py-2.5 bg-gradient-to-r from-indigo-600 to-violet-600 text-base font-semibold text-white hover:shadow-[0_0_20px_rgba(79,70,229,0.4)] transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 sm:ml-3 sm:w-auto sm:text-sm">
+                Save Changes
               </button>
-              <button type="button" @click="closeModal" class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm">
+              <button type="button" @click="closeModal" class="mt-3 w-full inline-flex justify-center rounded-lg border border-gray-200 px-5 py-2.5 bg-white text-base font-semibold text-gray-700 hover:bg-gray-50 transition-all focus:outline-none sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm">
                 {{ isViewing ? 'Close' : 'Cancel' }}
               </button>
             </div>
@@ -290,6 +344,8 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import api from '../services/api'
 import { useAuthStore } from '../stores/auth'
+import { showAlert, showConfirm } from '../utils/alerts'
+import AppLoader from '../components/AppLoader.vue'
 
 const route = useRoute()
 const authStore = useAuthStore()
@@ -307,7 +363,9 @@ const campaigns = ref([])
 const showModal = ref(false)
 const isEditing = ref(false)
 const isViewing = ref(false)
-const filters = ref({ search: '', status: '', assigned_to: '', date: '', campaign_id: route.query.campaign_id || '' })
+const loading = ref(false)
+const selectedPreset = ref('today')
+const filters = ref({ search: '', status: '', assigned_to: '', date_from: '', date_to: '', campaign_id: route.query.campaign_id || '' })
 
 // Form
 const form = ref({
@@ -318,11 +376,13 @@ const form = ref({
   company: '',
   status: 'pending',
   assigned_to: null,
-  campaign_id: null
+  campaign_id: null,
+  notes: ''
 })
 
 // Lifecycle
 onMounted(async () => {
+  setDateRange('today')
   await fetchLeads()
   await fetchUsers()
   await fetchCampaigns()
@@ -349,13 +409,15 @@ function handleFilter() {
 
 // Fetch Leads
 async function fetchLeads(page = 1) {
+  loading.value = true
   try {
     const params = {
       page,
       search: filters.value.search,
       status: filters.value.status,
       assigned_to: filters.value.assigned_to,
-      date: filters.value.date,
+      date_from: filters.value.date_from,
+      date_to: filters.value.date_to,
       campaign_id: filters.value.campaign_id
     }
     const response = await api.get('/leads', { params })
@@ -371,6 +433,8 @@ async function fetchLeads(page = 1) {
     }
   } catch (error) {
     console.error('Error fetching leads:', error)
+  } finally {
+    loading.value = false
   }
 }
 
@@ -432,7 +496,8 @@ function resetForm() {
     company: '',
     status: 'pending',
     assigned_to: null,
-    campaign_id: null
+    campaign_id: null,
+    notes: ''
   }
 }
 
@@ -444,26 +509,58 @@ async function saveLead() {
       await api.post('/leads', form.value)
     }
     await fetchLeads()
+    showAlert(`Lead ${isEditing.value ? 'updated' : 'created'} successfully`)
     closeModal()
   } catch (error) {
     console.error('Error saving lead:', error)
-    alert('Failed to save lead. Please check your inputs.')
+    showAlert(error.response?.data?.message || 'Failed to save lead', 'error')
   }
 }
 
 async function deleteLead(id) {
-  if (!confirm('Are you sure you want to delete this lead?')) return
+  const result = await showConfirm(
+    'Are you sure?',
+    'This lead will be permanently removed from the system.',
+    'Yes, delete it!'
+  )
   
-  try {
-    await api.delete(`/leads/${id}`)
-    await fetchLeads()
-  } catch (error) {
-    console.error('Error deleting lead:', error)
+  if (result.isConfirmed) {
+    try {
+      await api.delete(`/leads/${id}`)
+      showAlert('Lead deleted successfully')
+      await fetchLeads()
+    } catch (error) {
+      console.error('Error deleting lead:', error)
+      showAlert('Failed to delete lead', 'error')
+    }
   }
 }
 
-function setToday() {
-  filters.value.date = new Date().toISOString().split('T')[0]
+function setDateRange(range) {
+  const today = new Date()
+  let from = new Date()
+  let to = new Date()
+
+  if (range === 'today') {
+    // Both are today
+  } else if (range === 'yesterday') {
+    from.setDate(today.getDate() - 1)
+    to.setDate(today.getDate() - 1)
+  } else if (range === 'week') {
+    from.setDate(today.getDate() - 7)
+  } else if (range === '30days') {
+    from.setDate(today.getDate() - 30)
+  }
+
+  filters.value.date_from = from.toISOString().split('T')[0]
+  filters.value.date_to = to.toISOString().split('T')[0]
+  handleFilter()
+}
+
+function clearDates() {
+  selectedPreset.value = ''
+  filters.value.date_from = ''
+  filters.value.date_to = ''
   handleFilter()
 }
 

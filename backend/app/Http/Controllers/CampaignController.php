@@ -12,11 +12,21 @@ class CampaignController extends Controller
         $user = auth()->user();
         $isAdmin = $user->hasAnyPermission(['manage-users', 'assign-leads', 'assign-campaigns']);
         
-        $query = Campaign::with(['users', 'creator', 'leads' => function($q) use ($user, $isAdmin) {
-            if (!$isAdmin) {
-                $q->where('assigned_to', $user->id);
-            }
-        }]);
+        $query = Campaign::select(['id', 'name', 'status', 'description', 'start_date', 'end_date', 'created_by'])
+            ->with([
+                'users' => function($q) {
+                    $q->select(['users.id', 'users.name', 'users.email']);
+                },
+                'creator' => function($q) {
+                    $q->select(['id', 'name']);
+                },
+                'leads' => function($q) use ($user, $isAdmin) {
+                    $q->select(['leads.id', 'leads.campaign_id', 'leads.assigned_to']);
+                    if (!$isAdmin) {
+                        $q->where('assigned_to', $user->id);
+                    }
+                }
+            ]);
 
         if (!$isAdmin) {
             $query->whereHas('users', function($q) use ($user) {

@@ -41,7 +41,7 @@ class LeadController extends Controller
             $query->where('campaign_id', $request->campaign_id);
         }
 
-        // Filter by Date
+        // Filter by Date (single or range)
         if ($request->has('date') && $request->date) {
             $date = $request->date;
             if ($date === 'today') {
@@ -49,6 +49,14 @@ class LeadController extends Controller
             } else {
                 $query->whereDate('created_at', $date);
             }
+        }
+
+        if ($request->has('date_from') && $request->date_from) {
+            $query->whereDate('created_at', '>=', $request->date_from);
+        }
+
+        if ($request->has('date_to') && $request->date_to) {
+            $query->whereDate('created_at', '<=', $request->date_to);
         }
 
         // Sorting
