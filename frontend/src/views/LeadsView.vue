@@ -30,23 +30,37 @@
           <option v-for="user in users" :key="user.id" :value="user.id">{{ user.name }}</option>
         </select>
 
-        <div class="flex items-center gap-2 bg-slate-50 rounded-lg px-3 py-1 ring-1 ring-gray-200 h-[42px]">
-          <div class="flex items-center gap-2">
-            <span class="text-[10px] font-bold text-gray-400 uppercase tracking-wider">From</span>
-            <input v-model="filters.date_from" @change="handleFilter" type="date" class="border-0 bg-transparent focus:ring-0 text-sm p-0 w-[120px] text-gray-600">
-          </div>
-          <span class="text-gray-300">|</span>
-          <div class="flex items-center gap-2">
-            <span class="text-[10px] font-bold text-gray-400 uppercase tracking-wider">To</span>
-            <input v-model="filters.date_to" @change="handleFilter" type="date" class="border-0 bg-transparent focus:ring-0 text-sm p-0 w-[120px] text-gray-600">
+        <div class="relative z-40">
+          <button type="button" @click="showDatepicker = !showDatepicker" class="flex items-center gap-2 bg-slate-50 rounded-lg px-4 py-2.5 ring-1 ring-gray-200 text-sm text-gray-600 hover:bg-slate-100 transition-all font-medium whitespace-nowrap h-[42px]">
+            <svg class="w-4 h-4 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+            {{ (filters.date_from || filters.date_to) ? ((filters.date_from||'') + ' - ' + (filters.date_to||'')) : 'Custom Dates' }}
+          </button>
+          
+          <div v-if="showDatepicker" class="absolute left-0 mt-2 w-[280px] bg-white rounded-xl shadow-xl ring-1 ring-black/5 p-4 transition-all">
+            <div class="space-y-4">
+              <div>
+                <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">From</label>
+                <input v-model="filters.date_from" type="date" class="w-full border-gray-200 focus:border-indigo-500 focus:ring-indigo-500 rounded-lg shadow-sm p-2 transition-all text-sm">
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">To</label>
+                <input v-model="filters.date_to" type="date" class="w-full border-gray-200 focus:border-indigo-500 focus:ring-indigo-500 rounded-lg shadow-sm p-2 transition-all text-sm">
+              </div>
+              <button @click="showDatepicker = false; handleFilter()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-xs font-bold transition-all shadow-lg shadow-indigo-500/20 active:scale-95">Apply Dates</button>
+            </div>
           </div>
         </div>
 
         <div class="flex items-center gap-2 ml-auto">
+          <button @click="exportLeads" class="bg-green-600 hover:bg-green-700 text-white px-5 py-2.5 rounded-lg text-xs font-bold transition-all shadow-lg shadow-green-500/20 active:scale-95 flex items-center gap-2">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3M3 17V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z" /></svg>
+            Export
+          </button>
           <button @click="handleFilter" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-lg text-xs font-bold transition-all shadow-lg shadow-indigo-500/20 active:scale-95">Apply</button>
           
           <div class="relative group">
             <select v-model="selectedPreset" @change="setDateRange($event.target.value)" class="appearance-none bg-white border border-gray-200 text-indigo-700 px-5 py-2.5 pr-10 rounded-lg text-xs font-bold transition-all cursor-pointer focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-sm hover:shadow-md outline-none">
+              <option value="">All Time</option>
               <option value="today">Today</option>
               <option value="yesterday">Yesterday</option>
               <option value="week">Last 7 Days</option>
@@ -361,10 +375,11 @@ const pagination = ref({
 const users = ref([])
 const campaigns = ref([])
 const showModal = ref(false)
+const showDatepicker = ref(false)
 const isEditing = ref(false)
 const isViewing = ref(false)
 const loading = ref(false)
-const selectedPreset = ref('today')
+const selectedPreset = ref('')
 const filters = ref({ search: '', status: '', assigned_to: '', date_from: '', date_to: '', campaign_id: route.query.campaign_id || '' })
 
 // Form
@@ -382,7 +397,6 @@ const form = ref({
 
 // Lifecycle
 onMounted(async () => {
-  setDateRange('today')
   await fetchLeads()
   await fetchUsers()
   await fetchCampaigns()
@@ -501,6 +515,34 @@ function resetForm() {
   }
 }
 
+async function exportLeads() {
+  loading.value = true
+  try {
+    const params = {
+      search: filters.value.search,
+      status: filters.value.status,
+      assigned_to: filters.value.assigned_to,
+      date_from: filters.value.date_from,
+      date_to: filters.value.date_to,
+      campaign_id: filters.value.campaign_id,
+      export: 'true'
+    }
+    const response = await api.get('/leads', { params, responseType: 'blob' })
+    const url = window.URL.createObjectURL(new Blob([response.data]))
+    const link = document.createElement('a')
+    link.href = url
+    link.setAttribute('download', `leads_export_${new Date().toISOString().slice(0,10)}.xls`)
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+  } catch (error) {
+    console.error('Error exporting leads:', error)
+    showAlert('Failed to export leads', 'error')
+  } finally {
+    loading.value = false
+  }
+}
+
 async function saveLead() {
   try {
     if (isEditing.value) {
@@ -537,6 +579,11 @@ async function deleteLead(id) {
 }
 
 function setDateRange(range) {
+  if (!range) {
+    clearDates()
+    return
+  }
+
   const today = new Date()
   let from = new Date()
   let to = new Date()

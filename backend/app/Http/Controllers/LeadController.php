@@ -67,6 +67,72 @@ class LeadController extends Controller
             $query->orderBy($sortField, $sortDirection);
         }
 
+        if ($request->has('export') && $request->export === 'true') {
+            $leads = $query->get();
+            $filename = "leads_export_" . date('Y-m-d_H-i-s') . ".xls";
+
+            // Extract all unique custom_fields keys
+            $customKeys = [];
+            foreach ($leads as $lead) {
+                if (is_array($lead->custom_fields)) {
+                    foreach (array_keys($lead->custom_fields) as $key) {
+                        $customKeys[$key] = ucwords(str_replace('_', ' ', $key));
+                    }
+                }
+            }
+
+            $headers = [
+                "Content-type"        => "application/vnd.ms-excel",
+                "Content-Disposition" => "attachment; filename=$filename",
+                "Pragma"              => "no-cache",
+                "Cache-Control"       => "must-revalidate, post-check=0, pre-check=0",
+                "Expires"             => "0"
+            ];
+
+            return response()->stream(function() use($leads, $customKeys) {
+                echo "<table border='1'>";
+                echo "<tr>";
+                echo "<th>Lead Code</th>";
+                echo "<th>Name</th>";
+                echo "<th>Email</th>";
+                echo "<th>Phone</th>";
+                echo "<th>Company</th>";
+                echo "<th>Campaign</th>";
+                echo "<th>Assigned To</th>";
+                echo "<th>Status</th>";
+                echo "<th>Notes</th>";
+                echo "<th>Created At</th>";
+                
+                foreach ($customKeys as $label) {
+                    echo "<th>{$label}</th>";
+                }
+                echo "</tr>";
+
+                foreach ($leads as $lead) {
+                    echo "<tr>";
+                    echo "<td>SM-{$lead->id}</td>";
+                    echo "<td>{$lead->name}</td>";
+                    echo "<td>{$lead->email}</td>";
+                    echo "<td>{$lead->phone}</td>";
+                    echo "<td>{$lead->company}</td>";
+                    echo "<td>" . ($lead->campaign ? $lead->campaign->name : 'None') . "</td>";
+                    echo "<td>" . ($lead->assignedTo ? $lead->assignedTo->name : 'Unassigned') . "</td>";
+                    echo "<td>{$lead->status}</td>";
+                    echo "<td>{$lead->notes}</td>";
+                    $createdAt = $lead->created_at ? $lead->created_at->format('Y-m-d H:i:s') : '';
+                    echo "<td>{$createdAt}</td>";
+                    
+                    $cf = is_array($lead->custom_fields) ? $lead->custom_fields : [];
+                    foreach (array_keys($customKeys) as $key) {
+                        $val = isset($cf[$key]) ? htmlspecialchars((string)$cf[$key]) : '';
+                        echo "<td>{$val}</td>";
+                    }
+                    echo "</tr>";
+                }
+                echo "</table>";
+            }, 200, $headers);
+        }
+
         $leads = $query->paginate(10);
         
         return response()->json([

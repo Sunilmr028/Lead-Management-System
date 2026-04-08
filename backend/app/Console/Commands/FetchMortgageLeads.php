@@ -63,14 +63,30 @@ class FetchMortgageLeads extends Command
 
             foreach ($data['leads'] as $leadData) {
                 $email = $leadData['email'] ?? null;
-                if (empty($email)) {
+                $phone = $leadData['phone_no'] ?? null;
+                
+                if (empty($email) && empty($phone)) {
                     $skipped++;
                     continue;
                 }
 
-                $existing = Lead::where('email', $email)
-                    ->where('campaign_id', $campaign->id)
-                    ->first();
+                $existingQuery = Lead::where('campaign_id', $campaign->id);
+                if (!empty($leadData['lead_id'])) {
+                    $existingQuery->where('custom_fields->lead_id', $leadData['lead_id']);
+                } else {
+                    $existingQuery->where(function ($q) use ($email, $phone) {
+                        if (!empty($email) && $email !== 'none@gmail.com') {
+                            $q->where('email', $email);
+                        }
+                        if (!empty($phone)) {
+                            $q->orWhere('phone', $phone);
+                        }
+                        if ((empty($email) || $email === 'none@gmail.com') && empty($phone)) {
+                            $q->whereRaw('1 = 0');
+                        }
+                    });
+                }
+                $existing = $existingQuery->first();
 
                 if (!$existing) {
                     $lead = new Lead([
